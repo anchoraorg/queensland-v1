@@ -9,6 +9,7 @@ import {
   loadSection,
   loadSections,
   loadCSS,
+  createOptimizedPicture,
 } from './aem.js';
 
 /**
@@ -110,6 +111,30 @@ export function decorateButtons(main) {
 }
 
 /**
+ * Converts image-path links in default content to optimized picture elements.
+ * When a richtext field stores just an image path, Franklin delivery renders it as
+ * <a href="/path/to/img.jpg">/path/to/img.jpg</a>. This function detects those
+ * and converts them to proper <picture> elements.
+ * @param {Element} main The main element
+ */
+function decorateInlineImages(main) {
+  const imageExtPattern = /\.(jpg|jpeg|png|webp|svg|avif)(\?.*)?$/i;
+  main.querySelectorAll('.default-content-wrapper a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    const text = a.textContent.trim();
+    // Only convert if the link text matches the href (auto-generated link)
+    // and the href ends with an image extension
+    if (imageExtPattern.test(href) && (text === href || text === decodeURIComponent(href))) {
+      const p = a.closest('p');
+      if (p && p.textContent.trim() === text) {
+        const pic = createOptimizedPicture(href, '', false, [{ width: '900' }]);
+        p.replaceWith(pic);
+      }
+    }
+  });
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -119,6 +144,7 @@ export function decorateMain(main) {
   buildAutoBlocks(main);
   decorateSections(main);
   decorateBlocks(main);
+  decorateInlineImages(main);
   decorateButtons(main);
 }
 
