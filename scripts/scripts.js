@@ -111,25 +111,34 @@ export function decorateButtons(main) {
 }
 
 /**
- * Converts image-path links in default content to optimized picture elements.
- * When a richtext field stores just an image path, Franklin delivery renders it as
- * <a href="/path/to/img.jpg">/path/to/img.jpg</a>. This function detects those
- * and converts them to proper <picture> elements.
+ * Converts image-path references in default content to optimized picture elements.
+ * Handles two patterns:
+ * 1. Links: <a href="/path/to/img.jpg">/path/to/img.jpg</a>
+ * 2. Plain text: <p>/path/to/img.jpg</p>
  * @param {Element} main The main element
  */
 function decorateInlineImages(main) {
   const imageExtPattern = /\.(jpg|jpeg|png|webp|svg|avif)(\?.*)?$/i;
+
+  // Pattern 1: Image path links
   main.querySelectorAll('.default-content-wrapper a[href]').forEach((a) => {
     const href = a.getAttribute('href');
     const text = a.textContent.trim();
-    // Only convert if the link text matches the href (auto-generated link)
-    // and the href ends with an image extension
     if (imageExtPattern.test(href) && (text === href || text === decodeURIComponent(href))) {
       const p = a.closest('p');
       if (p && p.textContent.trim() === text) {
         const pic = createOptimizedPicture(href, '', false, [{ width: '900' }]);
         p.replaceWith(pic);
       }
+    }
+  });
+
+  // Pattern 2: Plain-text image paths in paragraphs
+  main.querySelectorAll('.default-content-wrapper p').forEach((p) => {
+    const text = p.textContent.trim();
+    if (p.children.length === 0 && imageExtPattern.test(text) && text.startsWith('/')) {
+      const pic = createOptimizedPicture(text, '', false, [{ width: '900' }]);
+      p.replaceWith(pic);
     }
   });
 }
